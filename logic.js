@@ -7,7 +7,13 @@
 /** A roll costs a little and a spot pays well, so wandering is fine. */
 export const RULES = { rollCost: 1, spotPays: 10 };
 
-/** What level `n` (from 1) is made of: three sides to collect at first, all six later on. */
+/** Two short rooms to learn in, before the random ones start. */
+export const PRACTICE = [
+  { size: 4, holes: [0, 3, 12, 15], start: [0, 1], marks: [{ x: 2, y: 1, face: 4 }] },
+  { size: 5, holes: [0, 4, 20], start: [0, 1], marks: [{ x: 2, y: 2, face: 3 }, { x: 3, y: 4, face: 5 }] },
+];
+
+/** What random room `n` (from 1) is made of: three sides to collect at first, all six later on. */
 export function recipe(n) {
   const size = n < 4 ? 5 : n < 12 ? 6 : 7;
   return {
@@ -133,7 +139,11 @@ export function seededRandom(seed) {
  * solver has found a way through it in about the right number of rolls.
  */
 export function makeRoom(seed, n) {
-  const random = seededRandom(seed * 1009 + n), { size, holes, marks, par } = recipe(n);
+  if (n <= PRACTICE.length) {
+    const plan = PRACTICE[n - 1], room = { ...plan, start: standingBlock(...plan.start) };
+    return { ...room, par: solve(newGame(room)).length };
+  }
+  const random = seededRandom(seed * 1009 + n), { size, holes, marks, par } = recipe(n - PRACTICE.length);
   const shuffled = list => list.map(v => [random(), v]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
   const at = i => ({ x: i % size, y: Math.floor(i / size) });
   // Be a little less fussy about the length after each miss.

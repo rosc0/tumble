@@ -4,10 +4,10 @@ A calm, endless pixel art puzzle. You are a 1x1x2 block rolling around a small r
 
 ## Play
 
-- Swipe, use the arrow keys or WASD, or tap an outline to roll.
-- Each outline shows where a roll lands and which side ends up underneath. White means it matches a tile.
+- Swipe, use the arrow keys or WASD, or tap a faint shape to roll.
+- Faint shapes show where each roll lands and which side ends up underneath. A white outline means it will collect a tile.
 - A lying block covers two tiles, and either one counts.
-- Every room has 3 to 6 different sides to collect.
+- Two short guided rooms teach the idea. After that, every room has 3 to 6 different sides to collect.
 - Undo (`Z`), restart (`R`) and hint (`H`) are free.
 
 Your run and best score are kept in the browser.
@@ -46,7 +46,7 @@ GitHub Pages is free for public repos only. Make the repo public, then set Setti
 
 - `logic.js`: the rules, the room maker, the solver and the scoring. Difficulty by level is in `recipe`, points in `RULES`.
 - `logic.test.js`: tests for the rules.
-- `art.js`: the camera, the pixel drawing and the six faces.
+- `art.js`: the camera, the light, the pixel drawing and the six faces. The view angle is `TURN` and `LOOK_DOWN`.
 - `block.js`: the block in 3D.
 - `scene.js`: water, rocks and stone. Each place's colours are in `THEMES`.
 - `fx.js`: flying pixels and screen shake.

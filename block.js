@@ -1,5 +1,5 @@
 // The block in 3D: its six sides, tipped over an edge as it rolls.
-import { FACES, panel, shade, symbol } from './art.js';
+import { FACES, facesCamera, panel, shade, sunlight, symbol } from './art.js';
 import { dims } from './logic.js';
 
 /** The six sides of a block, each as a panel with the way it points. */
@@ -31,12 +31,12 @@ export function drawBlock(ctx, block, dir = 'e', angle = 0) {
   const bend = p => tip(p.map((n, i) => n - pivot[i]), dir, angle).map((n, i) => n + pivot[i]);
 
   for (const side of sides(block)) {
-    const [, ny, nz] = tip(side.normal, dir, angle);
-    if (ny * 0.6 + nz * 0.8 <= 0.01) continue; // facing away from the camera
-    const { color } = FACES[side.id], light = -0.3 * (1 - Math.max(0, nz));
+    const normal = tip(side.normal, dir, angle);
+    if (!facesCamera(normal)) continue;
+    const { color } = FACES[side.id], light = sunlight(normal);
     // Dark rim, pale bevel, shaded body, then a raised symbol.
     panel(ctx, side, shade(color, -0.7), bend);
-    panel(ctx, { ...side, inset: 0.04 }, shade(color, Math.max(-0.2, 0.45 + light)), bend);
+    panel(ctx, { ...side, inset: 0.04 }, shade(color, 0.45 + light), bend);
     panel(ctx, { ...side, inset: 0.09 }, shade(color, light - 0.18), bend);
     panel(ctx, { ...side, w: side.w - 0.04, h: side.h - 0.05, inset: 0.09 }, shade(color, light), bend);
     symbol(ctx, side, side.id, shade(color, -0.65), bend);
@@ -47,6 +47,6 @@ export function drawBlock(ctx, block, dir = 'e', angle = 0) {
 export function drawShadow(ctx, block) {
   const { w, h } = dims(block.faces);
   ctx.globalAlpha = 0.28;
-  panel(ctx, { corner: [block.x + 0.1, block.y + 0.1, 0], u: [1, 0, 0], v: [0, 1, 0], w: w + 0.06, h: h + 0.1 }, '#22183c');
+  panel(ctx, { corner: [block.x + 0.06, block.y + 0.1, 0], u: [1, 0, 0], v: [0, 1, 0], w: w + 0.22, h: h + 0.06 }, '#22183c');
   ctx.globalAlpha = 1;
 }

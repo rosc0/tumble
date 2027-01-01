@@ -18,7 +18,7 @@ dl{margin:0}dt{font-size:15px;line-height:1.1;color:#c9bfe6}dd{margin:0;font-wei
 canvas{position:absolute;left:0;top:0;image-rendering:pixelated;display:block}
 footer{display:grid;gap:10px;padding-bottom:16px}
 #line{display:flex;gap:14px;align-items:center;justify-content:space-between;height:72px}
-#say{flex:1}#tray{flex:none;display:flex;gap:5px}#tray img{display:block;width:27.5px;height:27.5px;image-rendering:pixelated;border-radius:2px}
+#say{flex:1}#goal{flex:none;display:grid;gap:4px;font-size:15px;color:#c9bfe6}#tray{display:flex;gap:5px}#tray img{display:block;width:27.5px;height:27.5px;image-rendering:pixelated;border-radius:2px}
 p{margin:0}
 nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 button{font:inherit;font-weight:700;color:var(--ink);background:var(--stone);border:0;border-radius:3px;min-height:46px;padding:4px 14px;cursor:pointer;box-shadow:inset 0 -4px #0003}
@@ -38,16 +38,16 @@ dialog button{display:block;width:100%;margin-top:8px;background:#dcc493}#close{
 </header>
 <main id="stage"><canvas id="board" role="img" aria-label="A small stone room with a block to roll. Swipe, tap an outline or use the arrow keys."></canvas></main>
 <footer>
-  <div id="line"><p id="say" role="status"></p><div id="tray" role="group" aria-label="Sides to collect"></div></div>
+  <div id="line"><p id="say" role="status"></p><div id="goal"><span>Collect</span><div id="tray"></div></div></div>
   <nav><button id="undo">Undo</button><button id="restart">Restart</button><button id="hint">Hint</button></nav>
 </footer>
 <dialog id="menu">
   <h1>Tumble</h1>
   <ul>
-    <li>Swipe, or tap an outline, to roll the block.</li>
+    <li>Swipe, or tap a faint shape, to roll the block.</li>
     <li>Land each side on its matching tile to collect it: +10.</li>
     <li>Every roll costs 1, but a room never costs you points overall.</li>
-    <li>Outlines show which side lands underneath. White means it matches.</li>
+    <li>Faint shapes show which side lands where. A white outline means it will collect.</li>
     <li>You can't get stuck. Every room can be solved from anywhere.</li>
     <li>Undo and hints are free. Take your time.</li>
   </ul>

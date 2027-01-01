@@ -1,10 +1,12 @@
 // Pixel drawing: a tiny 3D projection, flat-filled quads, and the face symbols.
 //
-// The camera looks from the south, tilted down, so the grid stays square to the
-// screen and a swipe always matches the way the block rolls.
+// The camera looks down from the south and is turned a little to the east, so
+// the top and two sides of everything show. It is turned less than half way,
+// so a swipe right still clearly means east and a swipe down still means south.
 
-export const TILE = 27;
-const TILT = { y: 0.8, z: 0.6 };
+export const TILE = 30;
+const TURN = 28 * Math.PI / 180, LOOK_DOWN = 45 * Math.PI / 180;
+const COS = Math.cos(TURN), SIN = Math.sin(TURN), FLAT = Math.sin(LOOK_DOWN), UP = Math.cos(LOOK_DOWN);
 
 /** Each face: a name, a colour and a 7x7 symbol, so colour is never the only clue. */
 export const FACES = [
@@ -17,7 +19,19 @@ export const FACES = [
 ];
 
 /** Floor position x, y and height z, in tiles, to screen pixels. */
-export const project = ([x, y, z]) => [x * TILE, y * TILE * TILT.y - z * TILE * TILT.z];
+export const project = ([x, y, z]) => [(x * COS - y * SIN) * TILE, ((x * SIN + y * COS) * FLAT - z * UP) * TILE];
+
+/** The floor position under a screen pixel. */
+export function unproject(px, py) {
+  const a = px / TILE, b = py / TILE / FLAT;
+  return [a * COS + b * SIN, b * COS - a * SIN];
+}
+
+/** True if a side pointing this way can be seen. */
+export const facesCamera = ([x, y, z]) => (x * SIN + y * COS) * UP + z * FLAT > 0.01;
+
+/** How much to darken a side pointing this way: top brightest, then south, then east. */
+export const sunlight = ([x, y]) => -0.2 * Math.abs(y) - 0.42 * Math.abs(x);
 
 /** Fill a polygon one pixel row at a time, for hard edges at any angle. */
 export function fillPoly(ctx, points, color) {
@@ -71,9 +85,9 @@ export const floorPanel = (x, y, w = 1, h = 1) => ({ corner: [x, y, 0], u: [1, 0
 export function faceIcon(face, got) {
   const { color, symbol: rows } = FACES[face];
   const c = Object.assign(document.createElement('canvas'), { width: 11, height: 11 }), pen = c.getContext('2d');
-  pen.fillStyle = got ? color : '#4a3d6b';
+  pen.fillStyle = got ? color : '#3b2e5c';
   pen.fillRect(0, 0, 11, 11);
-  pen.fillStyle = got ? shade(color, -0.7) : '#8d7fb3';
+  pen.fillStyle = got ? shade(color, -0.7) : color;
   rows.forEach((row, y) => [...row].forEach((cell, x) => { if (cell === '#') pen.fillRect(x + 2, y + 2, 1, 1); }));
   return c.toDataURL();
 }

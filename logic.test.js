@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DIRS, RULES, dims, fits, footprint, isWon, makeRoom, newGame, play, recipe, roll, scoreAfter, solve, standingBlock } from './logic.js';
+import { DIRS, PRACTICE, RULES, dims, fits, footprint, isWon, makeRoom, newGame, play, recipe, roll, scoreAfter, solve, standingBlock } from './logic.js';
 
 const back = { n: 's', s: 'n', e: 'w', w: 'e' };
 
@@ -74,7 +74,7 @@ test('a room with no way through is spotted', () => {
 });
 
 test('every room has at least three different sides to collect, and later all six', () => {
-  for (const level of [1, 4, 9, 15, 30]) {
+  for (const level of [3, 6, 11, 17, 32]) {
     const faces = makeRoom(3, level).marks.map(m => m.face);
     assert.ok(faces.length >= 3);
     assert.equal(new Set(faces).size, faces.length);
@@ -106,10 +106,16 @@ test('a cleared room never costs points overall', () => {
 
 test('even at twice the fewest rolls, a room usually still pays', () => {
   let paid = 0, rooms = 0;
-  for (let seed = 1; seed <= 10; seed++) for (const level of [1, 5, 10, 16, 30]) {
+  for (let seed = 1; seed <= 10; seed++) for (const level of [3, 7, 12, 18, 32]) {
     const room = makeRoom(seed, level);
     rooms++;
     if (room.marks.length * RULES.spotPays > room.par * 2 * RULES.rollCost) paid++;
   }
   assert.ok(paid / rooms > 0.9, `${paid} of ${rooms}`);
+});
+
+test('practice rooms are short, and the first is a single roll east', () => {
+  const rooms = PRACTICE.map((_, i) => makeRoom(1, i + 1));
+  assert.deepEqual(solve(newGame(rooms[0])), ['e']);
+  assert.ok(rooms[1].par >= 3 && rooms[1].par <= 6, `second takes ${rooms[1].par}`);
 });
