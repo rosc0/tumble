@@ -1,39 +1,61 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Tumble</title>
-<meta name="claude:search" content="Tumble is a pixel art puzzle about rolling a two-tile block around a small stone room over water. Each of its six faces has its own symbol, and you swipe, tap or use arrow keys to land the right face on each matching mark in as few rolls as you can. Outlines show where every roll lands and which face goes down. A first prototype, in the spirit of Cuboid, Bloxorz and sokoban.">
+<meta name="claude:search" content="Tumble is an endless pixel art puzzle about rolling a two-tile block around stone ruins over water. Each of its six faces has its own symbol, and you swipe, tap or use arrow keys to land the right face on each matching mark. Rooms are random but always solvable, get harder as you go, and add to a climbing score, with streaks for perfect rooms and hints when stuck. In the spirit of Cuboid, Bloxorz and sokoban.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
-:root{color-scheme:light;--water:#168f93;--ink:#22183c;--stone:#f3e3c3;--go:#ffc531}
+:root{color-scheme:light;--water:#168f93;--deep:#0f757e;--ink:#22183c;--stone:#f3e3c3;--go:#ffc531}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-body{background:var(--water);color:#fff;font:500 18px/1.35 "Pixelify Sans",ui-monospace,monospace;user-select:none;-webkit-user-select:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:720px;margin:auto;padding:12px 12px 16px}
 html{background:var(--water)}
-header{display:flex;align-items:baseline;gap:16px}
-h1{font-size:34px;line-height:1.05;margin:0;flex:1}
-b{color:var(--go);font-weight:700}
-#stage{display:grid;place-items:center;touch-action:none;cursor:pointer}
-canvas{image-rendering:pixelated;display:block}
-footer{display:grid;gap:12px}
-#say{min-height:116px;display:grid;align-content:center;text-align:center}
+body{color:#fff;font:500 18px/1.3 "Pixelify Sans",ui-monospace,monospace;user-select:none;-webkit-user-select:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header,footer{background:var(--ink);padding:10px max(12px,calc(50% - 340px))}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:18px;align-items:end}
+dl{margin:0}dt{font-size:15px;line-height:1.1;color:#c9bfe6}dd{margin:0;font-weight:700;font-size:22px;line-height:1.1}
+#score{font-size:32px;color:var(--go)}
+#stage{position:relative;overflow:hidden;touch-action:none;cursor:pointer}
+canvas{position:absolute;left:0;top:0;image-rendering:pixelated;display:block}
+footer{display:grid;gap:10px;padding-bottom:16px}
+#line{display:flex;gap:14px;align-items:center;justify-content:space-between;min-height:48px}
+#say{flex:1}#count{flex:none;white-space:nowrap}b{color:var(--go)}
 p{margin:0}
 nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-button{font:inherit;font-weight:700;color:var(--ink);background:var(--stone);border:0;border-radius:3px;min-height:48px;padding:4px 10px;cursor:pointer;box-shadow:inset 0 -4px #0003}
-button:active{transform:translateY(2px)}button:disabled{opacity:.5;cursor:default}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--stone);border:0;border-radius:3px;min-height:46px;padding:4px 14px;cursor:pointer;box-shadow:inset 0 -4px #0003}
+button:active{transform:translateY(2px)}button:disabled{opacity:.45;cursor:default}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#next{background:var(--go);margin-top:8px;padding:4px 28px}
-[hidden]{display:none!important}
+dialog{border:0;border-radius:4px;padding:20px;width:min(360px,calc(100vw - 32px));max-height:calc(100% - 24px);overflow:auto;background:var(--stone);color:var(--ink);box-shadow:0 0 0 4px var(--ink)}
+dialog::backdrop{background:#22183cb0}
+h1{margin:0 0 8px;font-size:38px;line-height:1.05}
+ul{margin:0 0 12px;padding-left:20px}li{margin-bottom:5px}
+dialog b{color:inherit}
+dialog button{display:block;width:100%;margin-top:8px;background:#dcc493}#close{background:var(--go)}
 </style></head>
 <body>
-<header><h1>Tumble</h1><span>Rolls <b id="rolls">0</b></span><span>Best <b id="par">0</b></span></header>
+<header>
+  <dl><dt>Score</dt><dd id="score">0</dd></dl>
+  <dl><dt>Room</dt><dd id="level">1</dd></dl>
+  <dl><dt>Streak</dt><dd id="streak">0</dd></dl>
+  <button id="open">Menu</button>
+</header>
 <main id="stage"><canvas id="board" role="img" aria-label="A small stone room with a block to roll. Swipe, tap an outline or use the arrow keys."></canvas></main>
 <footer>
-  <div id="say">
-    <div id="hint" aria-live="polite"><p>Face down: <b id="down"></b></p><p>Swipe to roll. Land the matching face on every coloured mark.</p></div>
-    <div id="won" role="status" hidden><p><b>Room cleared.</b> <span id="score"></span></p><button id="next">Next room</button></div>
-  </div>
-  <nav><button id="undo">Undo</button><button id="restart">Restart</button><button id="skip">New room</button></nav>
+  <div id="line"><p id="say" role="status"></p><p id="count">Rolls <b id="rolls">0</b> / <span id="par">0</span></p></div>
+  <nav><button id="undo">Undo</button><button id="restart">Restart</button><button id="hint">Hint</button></nav>
 </footer>
+<dialog id="menu">
+  <h1>Tumble</h1>
+  <ul>
+    <li>Swipe, or tap an outline, to roll the block.</li>
+    <li>Outlines show which face lands underneath. White means it matches a mark.</li>
+    <li>Light every mark to clear the room. Every room can be solved.</li>
+    <li>The number after your rolls is the fewest possible. Match it for a streak.</li>
+    <li>Hints are free, but that room can't be perfect.</li>
+  </ul>
+  <p>Best score: <b id="best">0</b></p>
+  <button id="close">Keep playing</button>
+  <button id="skip">Skip this room</button>
+  <button id="fresh">Start a new run</button>
+</dialog>
 <script type="module" src="game.js"></script>
 </body></html>

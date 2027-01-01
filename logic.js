@@ -4,7 +4,18 @@
 // d(own), u(p), n(orth), s(outh), e(ast), w(est). Ids 0 and 1 are the two small
 // ends; 2 to 5 are the four long sides.
 
-export const RULES = { size: 7, holes: 6, marks: 3, minPar: 7, maxPar: 16 };
+export const RULES = { pointsPerRoll: 10, streakBonus: 25 };
+
+/** What level `n` (from 1) is made of. Everything grows, then levels off. */
+export function recipe(n) {
+  const size = n < 4 ? 5 : n < 10 ? 6 : 7;
+  return {
+    size,
+    holes: Math.min(Math.floor(size * size * 0.2), 2 + Math.floor(n / 2)),
+    marks: Math.min(5, 1 + Math.floor(n / 3)),
+    par: Math.min(24, 3 + Math.round(n * 0.8)),
+  };
+}
 export const DIRS = ['n', 'e', 's', 'w'];
 
 const isEnd = id => id < 2;
@@ -65,25 +76,39 @@ export function play(game, dir) {
   return { ...game, block, done: press(game.room, block, game.done), rolls: game.rolls + 1 };
 }
 
-/** The shortest list of rolls that wins, or null. Breadth-first over every position. */
-export function solve(room) {
-  // Two faces at right angles are enough to pin down all six.
-  const keyOf = ({ block: b, done }) => [b.x, b.y, b.faces.d, b.faces.n, done].join();
-  const first = newGame(room);
-  const seen = new Set([keyOf(first)]);
-  let edge = [{ game: first, path: [] }];
-  while (edge.length) {
-    const next = [];
-    for (const { game, path } of edge) {
-      if (isWon(game)) return path;
-      for (const dir of DIRS) {
-        const after = play(game, dir);
-        if (!after || seen.has(keyOf(after))) continue;
-        seen.add(keyOf(after));
-        next.push({ game: after, path: [...path, dir] });
-      }
+/**
+ * The shortest list of rolls that wins from here, or null if there is none.
+ * Breadth-first over every position. Block positions are numbered as they are
+ * found and their rolls remembered, which keeps big rooms quick.
+ */
+export function solve(game) {
+  const { room } = game, all = 1 << room.marks.length;
+  const blocks = [], ids = new Map(), rolls = [];
+  const idOf = block => {
+    // Two faces at right angles are enough to pin down all six.
+    const key = (block.y * room.size + block.x) * 36 + block.faces.d * 6 + block.faces.n;
+    if (!ids.has(key)) { ids.set(key, blocks.length); blocks.push(block); }
+    return ids.get(key);
+  };
+  const rollsFrom = id => rolls[id] ??= DIRS.map(dir => {
+    const block = roll(blocks[id], dir);
+    return fits(room, block) ? { id: idOf(block), marks: press(room, block, 0) } : null;
+  });
+
+  const first = idOf(game.block) * all + game.done;
+  const cameFrom = new Map([[first, null]]), queue = [first];
+  for (const state of queue) {
+    const done = state % all;
+    if (done === all - 1) {
+      const path = [];
+      for (let at = state; cameFrom.get(at); at = cameFrom.get(at).state) path.push(cameFrom.get(at).dir);
+      return path.reverse();
     }
-    edge = next;
+    rollsFrom((state - done) / all).forEach((to, i) => {
+      if (!to) return;
+      const next = to.id * all + (done | to.marks);
+      if (!cameFrom.has(next)) { cameFrom.set(next, { state, dir: DIRS[i] }); queue.push(next); }
+    });
   }
   return null;
 }
@@ -98,23 +123,39 @@ export function seededRandom(seed) {
   };
 }
 
-/** Build a room that can always be solved in a fair number of rolls. */
-export function makeRoom(seed) {
-  const random = seededRandom(seed);
+/**
+ * Make level `n` of a run. Rooms are random, but one is only used once the
+ * solver has found a way through it in about the right number of rolls.
+ */
+export function makeRoom(seed, n) {
+  const random = seededRandom(seed * 1009 + n), { size, holes, marks, par } = recipe(n);
   const shuffled = list => list.map(v => [random(), v]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
-  const { size, holes, marks, minPar, maxPar } = RULES;
-  for (;;) {
-    const tiles = shuffled([...Array(size * size).keys()]);
-    const at = i => ({ x: i % size, y: Math.floor(i / size) });
-    const faces = shuffled([0, 1, 2, 3, 4, 5]);
+  const at = i => ({ x: i % size, y: Math.floor(i / size) });
+  // Be a little less fussy about the length after each miss.
+  for (let slack = 1; ; slack += 0.25) {
+    const tiles = shuffled([...Array(size * size).keys()]), faces = shuffled([0, 1, 2, 3, 4, 5]);
     const start = at(tiles[0]);
     const room = {
-      seed, size,
+      size,
       start: standingBlock(start.x, start.y),
       marks: tiles.slice(1, 1 + marks).map((t, i) => ({ ...at(t), face: faces[i] })),
       holes: tiles.slice(1 + marks, 1 + marks + holes),
     };
-    const answer = solve(room);
-    if (answer && answer.length >= minPar && answer.length <= maxPar) return { ...room, par: answer.length };
+    const answer = solve(newGame(room));
+    if (answer && Math.abs(answer.length - par) <= slack) return { ...room, par: answer.length };
   }
+}
+
+/**
+ * Points for a finished room. Every room pays for its length; each roll you
+ * save against twice the best adds more, and a run of perfect rooms adds a streak.
+ */
+export function scoreRoom({ room, rolls }, { streak, hinted }) {
+  const perfect = rolls <= room.par && !hinted;
+  const saved = hinted ? 0 : Math.max(0, room.par * 2 - rolls);
+  const newStreak = perfect ? streak + 1 : 0;
+  return {
+    perfect, streak: newStreak,
+    points: (room.par + saved) * RULES.pointsPerRoll + newStreak * RULES.streakBonus,
+  };
 }
