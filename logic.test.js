@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DIRS, dims, fits, footprint, isWon, makeRoom, newGame, play, recipe, roll, scoreRoom, solve, standingBlock } from './logic.js';
+import { DIRS, RULES, dims, fits, footprint, isWon, makeRoom, newGame, play, recipe, roll, scoreAfter, solve, standingBlock } from './logic.js';
 
 const back = { n: 's', s: 'n', e: 'w', w: 'e' };
 
@@ -73,17 +73,43 @@ test('a room with no way through is spotted', () => {
   assert.equal(solve(newGame({ size: 2, holes: [], marks: [{ x: 1, y: 1, face: 0 }], start })), null);
 });
 
-test('levels get longer and busier, then level off', () => {
-  assert.ok(recipe(1).par < recipe(10).par && recipe(10).par < recipe(20).par);
-  assert.ok(recipe(1).marks < recipe(12).marks);
-  assert.deepEqual(recipe(60), recipe(600));
+test('every room has at least three different sides to collect, and later all six', () => {
+  for (const level of [1, 4, 9, 15, 30]) {
+    const faces = makeRoom(3, level).marks.map(m => m.face);
+    assert.ok(faces.length >= 3);
+    assert.equal(new Set(faces).size, faces.length);
+  }
+  assert.equal(recipe(30).marks, 6);
 });
 
-test('fewer rolls score more, and hints and streaks count', () => {
-  const room = { par: 10 }, calm = { streak: 0, hinted: false };
-  const points = (rolls, more) => scoreRoom({ room, rolls }, { ...calm, ...more }).points;
-  assert.ok(points(10) > points(12) && points(12) > points(30));
-  assert.equal(points(30), points(99), 'always worth finishing');
-  assert.ok(points(10, { streak: 3 }) > points(10));
-  assert.equal(scoreRoom({ room, rolls: 10 }, { streak: 3, hinted: true }).streak, 0);
+test('you can never get stuck, however much you wander', () => {
+  let s = 11;
+  for (const level of [1, 6, 14, 30]) {
+    let game = newGame(makeRoom(2, level));
+    for (let i = 0; i < 60 && !isWon(game); i++) game = play(game, DIRS[(s = (s * 48271) % 2147483647) % 4]) ?? game;
+    assert.ok(isWon(solve(game).reduce(play, game)));
+  }
+});
+
+test('a roll costs a point, a spot pays, and the score stops at zero', () => {
+  const east = standingBlock(0, 0).faces.e;
+  const room = { size: 4, holes: [], marks: [{ x: 2, y: 0, face: east }], start: standingBlock(0, 0) };
+  assert.equal(play(newGame(room, 20), 's').score, 20 - RULES.rollCost);
+  assert.equal(play(newGame(room, 20), 'e').score, 20 - RULES.rollCost + RULES.spotPays);
+  assert.equal(play(newGame(room, 0), 's').score, 0);
+});
+
+test('a cleared room never costs points overall', () => {
+  assert.equal(scoreAfter({ score: 12, cameWith: 30 }), 30);
+  assert.equal(scoreAfter({ score: 45, cameWith: 30 }), 45);
+});
+
+test('even at twice the fewest rolls, a room usually still pays', () => {
+  let paid = 0, rooms = 0;
+  for (let seed = 1; seed <= 10; seed++) for (const level of [1, 5, 10, 16, 30]) {
+    const room = makeRoom(seed, level);
+    rooms++;
+    if (room.marks.length * RULES.spotPays > room.par * 2 * RULES.rollCost) paid++;
+  }
+  assert.ok(paid / rooms > 0.9, `${paid} of ${rooms}`);
 });

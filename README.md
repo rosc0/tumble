@@ -1,21 +1,24 @@
 # Tumble
 
-An endless pixel art puzzle. You are a 1x1x2 block rolling around a small ruin over water, and the face that lands underneath has to match the mark. Clear a room, go straight on to the next, and keep the score climbing.
+A calm, endless pixel art puzzle. You are a 1x1x2 block rolling around a small ruin over water, collecting spots by landing the matching side on each one. Clear a room and drift on to the next.
 
 ## Play
 
 - Swipe, use the arrow keys or WASD, or tap an outline to roll.
-- Each outline shows where a roll lands and which face ends up underneath. White means it matches a mark.
+- Each outline shows where a roll lands and which side ends up underneath. White means it matches a tile.
 - A lying block covers two tiles, and either one counts.
-- Light every mark to clear the room. The next one slides in by itself.
-- The number after your rolls is the fewest possible. Match it for a perfect room, and string perfect rooms together for a streak bonus.
-- Undo (`Z`), restart (`R`) and hint (`H`) are free, but a hinted room can't be perfect.
+- Every room has 3 to 6 different sides to collect.
+- Undo (`Z`), restart (`R`) and hint (`H`) are free.
 
 Your run and best score are kept in the browser.
 
+## Scoring
+
+Each roll costs 1 point and each side collected pays 10. Spots are usually 3 to 5 rolls apart, so even at twice the fewest possible rolls a room nearly always pays. The score can't go below zero, and a cleared room never leaves you with less than you came in with.
+
 ## How rooms are made
 
-`makeRoom` scatters holes and marks at random, then `solve` searches every position the block can reach. A room is only used if there is a way through it, in about the number of rolls `recipe` asks for at that level. This takes a few milliseconds, so the supply is endless. The same solver gives the hints.
+`makeRoom` scatters holes and marks at random, then `solve` searches every position the block can reach. A room is only used if there is a way through it, in about the number of rolls `recipe` asks for at that level. This takes a few milliseconds, so the supply is endless. Any roll can be rolled back, so a room that can be solved at the start can be solved from anywhere. The same solver gives the hints.
 
 ## Run it
 

@@ -1,15 +1,15 @@
 // The run: rooms, score, touch, keys and what gets drawn when.
 // The rules live in logic.js, the look in art.js, block.js, scene.js and fx.js.
-import { DIRS, dims, footprint, isWon, makeRoom, newGame, play, scoreRoom, solve } from './logic.js';
-import { FACES, TILE, floorPanel, panel, project, shade, symbol } from './art.js';
+import { DIRS, dims, footprint, isWon, makeRoom, newGame, play, RULES, scoreAfter, solve } from './logic.js';
+import { FACES, TILE, faceIcon, floorPanel, panel, project, shade, symbol } from './art.js';
 import { drawBlock, drawShadow } from './block.js';
 import { THEMES, drawScene, paintScene } from './scene.js';
 import * as fx from './fx.js';
 
-const ROLL_MS = 160, CHEER_MS = 1300, SLIDE_MS = 480;
+const ROLL_MS = 190, CHEER_MS = 1800, SLIDE_MS = 650;
 const SWIPE_PX = 22;
 const LEVELS_PER_THEME = 4;
-const SAVE_KEY = 'tumble-run-1';
+const SAVE_KEY = 'tumble-run-2';
 const KEYS = {
   ArrowUp: 'n', ArrowRight: 'e', ArrowDown: 's', ArrowLeft: 'w',
   KeyW: 'n', KeyD: 'e', KeyS: 's', KeyA: 'w',
@@ -22,8 +22,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // ---- State ----
 
 /** The run is all that needs saving: rooms are rebuilt from the seed and level. */
-let run = { seed: 1, level: 1, score: 0, streak: 0, best: 0 };
-let game, past = [], hinted = false, hint = null, queued = null;
+let run = { seed: 1, level: 1, score: 0, best: 0 }; // score is what you entered this room with
+let game, past = [], hint = null, queued = null;
 let roll = null;  // { from, dir, start } while the block tips
 let cheer = null; // { start } after a win, until the next room slides in
 let slide = null; // { start, picture } while the old room leaves
@@ -32,8 +32,8 @@ let scene = null, origin = { x: 0, y: 0 };
 const theme = () => THEMES[Math.floor((run.level - 1) / LEVELS_PER_THEME) % THEMES.length];
 const newSeed = () => Math.floor(Math.random() * 1e6) + 1;
 
-function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(run)); } catch { /* private window: the run just isn't kept */ }
+function save(what = run) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(what)); } catch { /* private window: the run just isn't kept */ }
 }
 
 function loadSaved() {
@@ -43,10 +43,10 @@ function loadSaved() {
 // ---- Moving through rooms ----
 
 function openRoom() {
-  game = newGame(makeRoom(run.seed, run.level));
-  past = []; hinted = false; hint = roll = cheer = queued = null;
+  game = newGame(makeRoom(run.seed, run.level), run.score);
+  past = []; hint = roll = cheer = queued = null;
   layout();
-  say(run.level === 1 ? 'Swipe to roll. Land the matching face on the mark.' : `${theme().name}, room ${run.level}`);
+  say(run.level === 1 ? 'Swipe to roll. Land each side on its matching tile.' : `${theme().name}, room ${run.level}`);
   refresh();
 }
 
@@ -64,17 +64,15 @@ function goTo(changes) {
 }
 
 function win() {
-  const result = scoreRoom(game, { streak: run.streak, hinted });
-  const score = run.score + result.points;
-  run = { ...run, score, streak: result.streak, best: Math.max(run.best, score) };
+  const score = scoreAfter(game), earned = score - run.score;
+  run = { ...run, score, best: Math.max(run.best, score) };
   cheer = { start: performance.now() };
-  say(result.perfect
-    ? `Perfect! +${result.points}${result.streak > 1 ? `, ${result.streak} in a row` : ''}`
-    : `+${result.points}. Best was ${game.room.par} rolls, you took ${game.rolls}.`);
+  const least = game.rolls <= game.room.par ? ', the fewest possible' : '';
+  say(`Cleared in ${game.rolls} rolls${least}. +${earned}`);
   // Save as if already in the next room, so closing the page now loses nothing.
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...run, level: run.level + 1 })); } catch { /* not kept */ }
+  save({ ...run, level: run.level + 1 });
   const [x, y] = middleOf(game.block);
-  fx.burst(x, y, FACES.map(f => f.color), { count: calm.matches ? 0 : 70, speed: 2.6, lift: 4, life: 1100 });
+  fx.burst(x, y, FACES.map(f => f.color), { count: calm.matches ? 0 : 60, speed: 2.4, lift: 4, life: 1200 });
   refresh();
 }
 
@@ -97,8 +95,9 @@ function land() {
   const [x, y] = middleOf(game.block), pressed = before && game.done !== before.done;
   roll = null;
   if (!calm.matches) {
+    if (pressed) fx.note(x, y - 26, `+${RULES.spotPays}`);
     fx.burst(x, y + 6, [theme().stone, theme().alt, '#ffffff'], { count: 9, speed: 1.3, life: 260 });
-    fx.shake(pressed ? 2.6 : 1);
+    if (pressed) fx.shake(1.5);
     if (pressed) fx.burst(x, y, [color, '#ffffff', shade(color, 0.4)], { count: 26, speed: 1.7, lift: 2.5, life: 620 });
   }
   if (isWon(game)) { queued = null; win(); return; }
@@ -116,7 +115,7 @@ function undo() {
 
 function restart() {
   if (cheer) return;
-  game = newGame(game.room);
+  game = newGame(game.room, run.score);
   past = []; roll = queued = hint = null;
   refresh();
 }
@@ -124,7 +123,6 @@ function restart() {
 function showHint() {
   if (cheer || roll) return;
   const path = solve(game);
-  hinted = true;
   hint = path[0];
   say(`Follow the arrow. ${path.length} to go.`);
 }
@@ -134,11 +132,12 @@ function showHint() {
 const say = text => { $('say').textContent = text; };
 
 function refresh() {
-  $('score').textContent = run.score.toLocaleString();
+  $('score').textContent = (cheer ? run.score : game.score).toLocaleString();
   $('level').textContent = run.level;
-  $('streak').textContent = run.streak;
-  $('rolls').textContent = game.rolls;
-  $('par').textContent = game.room.par;
+  $('tray').replaceChildren(...game.room.marks.map((m, i) => {
+    const got = !!(game.done >> i & 1);
+    return Object.assign(new Image(), { src: faceIcon(m.face, got), alt: `${FACES[m.face].name}${got ? ', collected' : ''}` });
+  }));
   $('undo').disabled = !past.length || !!cheer;
   $('restart').disabled = !past.length || !!cheer;
   $('hint').disabled = !!cheer;
@@ -326,8 +325,8 @@ $('restart').onclick = restart;
 $('hint').onclick = showHint;
 $('open').onclick = () => { $('best').textContent = run.best.toLocaleString(); $('menu').showModal(); };
 $('close').onclick = () => $('menu').close();
-$('skip').onclick = () => { $('menu').close(); goTo({ level: run.level + 1, streak: cheer ? run.streak : 0 }); };
-$('fresh').onclick = () => { $('menu').close(); goTo({ seed: newSeed(), level: 1, score: 0, streak: 0 }); };
+$('skip').onclick = () => { $('menu').close(); goTo({ level: run.level + 1 }); };
+$('fresh').onclick = () => { $('menu').close(); goTo({ seed: newSeed(), level: 1, score: 0 }); };
 
 // ---- Start ----
 

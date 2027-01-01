@@ -66,3 +66,14 @@ export function symbol(ctx, { corner, u, v, w, h }, face, color, move) {
 
 /** A flat panel lying on the floor. */
 export const floorPanel = (x, y, w = 1, h = 1) => ({ corner: [x, y, 0], u: [1, 0, 0], v: [0, 1, 0], w, h });
+
+/** A face as an image address, for the tray of sides to collect. */
+export function faceIcon(face, got) {
+  const { color, symbol: rows } = FACES[face];
+  const c = Object.assign(document.createElement('canvas'), { width: 11, height: 11 }), pen = c.getContext('2d');
+  pen.fillStyle = got ? color : '#4a3d6b';
+  pen.fillRect(0, 0, 11, 11);
+  pen.fillStyle = got ? shade(color, -0.7) : '#8d7fb3';
+  rows.forEach((row, y) => [...row].forEach((cell, x) => { if (cell === '#') pen.fillRect(x + 2, y + 2, 1, 1); }));
+  return c.toDataURL();
+}

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Tumble</title>
-<meta name="claude:search" content="Tumble is an endless pixel art puzzle about rolling a two-tile block around stone ruins over water. Each of its six faces has its own symbol, and you swipe, tap or use arrow keys to land the right face on each matching mark. Rooms are random but always solvable, get harder as you go, and add to a climbing score, with streaks for perfect rooms and hints when stuck. In the spirit of Cuboid, Bloxorz and sokoban.">
+<meta name="claude:search" content="Tumble is an endless pixel art puzzle about rolling a two-tile block around stone ruins over water. Each of its six faces has its own symbol, and you swipe, tap or use arrow keys to land the right face on each matching mark. Rooms are random but always solvable. Each roll costs a point and each side collected pays ten, for a calm, unhurried game with no way to lose, and hints when stuck. In the spirit of Cuboid, Bloxorz and sokoban.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
@@ -11,14 +11,14 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 html{background:var(--water)}
 body{color:#fff;font:500 18px/1.3 "Pixelify Sans",ui-monospace,monospace;user-select:none;-webkit-user-select:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 header,footer{background:var(--ink);padding:10px max(12px,calc(50% - 340px))}
-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:18px;align-items:end}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:18px;align-items:end}
 dl{margin:0}dt{font-size:15px;line-height:1.1;color:#c9bfe6}dd{margin:0;font-weight:700;font-size:22px;line-height:1.1}
 #score{font-size:32px;color:var(--go)}
 #stage{position:relative;overflow:hidden;touch-action:none;cursor:pointer}
 canvas{position:absolute;left:0;top:0;image-rendering:pixelated;display:block}
 footer{display:grid;gap:10px;padding-bottom:16px}
-#line{display:flex;gap:14px;align-items:center;justify-content:space-between;min-height:48px}
-#say{flex:1}#count{flex:none;white-space:nowrap}b{color:var(--go)}
+#line{display:flex;gap:14px;align-items:center;justify-content:space-between;height:72px}
+#say{flex:1}#tray{flex:none;display:flex;gap:5px}#tray img{display:block;width:27.5px;height:27.5px;image-rendering:pixelated;border-radius:2px}
 p{margin:0}
 nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 button{font:inherit;font-weight:700;color:var(--ink);background:var(--stone);border:0;border-radius:3px;min-height:46px;padding:4px 14px;cursor:pointer;box-shadow:inset 0 -4px #0003}
@@ -28,29 +28,28 @@ dialog{border:0;border-radius:4px;padding:20px;width:min(360px,calc(100vw - 32px
 dialog::backdrop{background:#22183cb0}
 h1{margin:0 0 8px;font-size:38px;line-height:1.05}
 ul{margin:0 0 12px;padding-left:20px}li{margin-bottom:5px}
-dialog b{color:inherit}
 dialog button{display:block;width:100%;margin-top:8px;background:#dcc493}#close{background:var(--go)}
 </style></head>
 <body>
 <header>
   <dl><dt>Score</dt><dd id="score">0</dd></dl>
   <dl><dt>Room</dt><dd id="level">1</dd></dl>
-  <dl><dt>Streak</dt><dd id="streak">0</dd></dl>
   <button id="open">Menu</button>
 </header>
 <main id="stage"><canvas id="board" role="img" aria-label="A small stone room with a block to roll. Swipe, tap an outline or use the arrow keys."></canvas></main>
 <footer>
-  <div id="line"><p id="say" role="status"></p><p id="count">Rolls <b id="rolls">0</b> / <span id="par">0</span></p></div>
+  <div id="line"><p id="say" role="status"></p><div id="tray" role="group" aria-label="Sides to collect"></div></div>
   <nav><button id="undo">Undo</button><button id="restart">Restart</button><button id="hint">Hint</button></nav>
 </footer>
 <dialog id="menu">
   <h1>Tumble</h1>
   <ul>
     <li>Swipe, or tap an outline, to roll the block.</li>
-    <li>Outlines show which face lands underneath. White means it matches a mark.</li>
-    <li>Light every mark to clear the room. Every room can be solved.</li>
-    <li>The number after your rolls is the fewest possible. Match it for a streak.</li>
-    <li>Hints are free, but that room can't be perfect.</li>
+    <li>Land each side on its matching tile to collect it: +10.</li>
+    <li>Every roll costs 1, but a room never costs you points overall.</li>
+    <li>Outlines show which side lands underneath. White means it matches.</li>
+    <li>You can't get stuck. Every room can be solved from anywhere.</li>
+    <li>Undo and hints are free. Take your time.</li>
   </ul>
   <p>Best score: <b id="best">0</b></p>
   <button id="close">Keep playing</button>

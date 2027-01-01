@@ -4,16 +4,17 @@
 // d(own), u(p), n(orth), s(outh), e(ast), w(est). Ids 0 and 1 are the two small
 // ends; 2 to 5 are the four long sides.
 
-export const RULES = { pointsPerRoll: 10, streakBonus: 25 };
+/** A roll costs a little and a spot pays well, so wandering is fine. */
+export const RULES = { rollCost: 1, spotPays: 10 };
 
-/** What level `n` (from 1) is made of. Everything grows, then levels off. */
+/** What level `n` (from 1) is made of: three sides to collect at first, all six later on. */
 export function recipe(n) {
-  const size = n < 4 ? 5 : n < 10 ? 6 : 7;
+  const size = n < 4 ? 5 : n < 12 ? 6 : 7;
   return {
     size,
-    holes: Math.min(Math.floor(size * size * 0.2), 2 + Math.floor(n / 2)),
-    marks: Math.min(5, 1 + Math.floor(n / 3)),
-    par: Math.min(24, 3 + Math.round(n * 0.8)),
+    holes: Math.min(7, 2 + Math.floor(n / 3)),
+    marks: n < 5 ? 3 : n < 10 ? 4 : n < 16 ? 5 : 6,
+    par: Math.min(26, 7 + Math.round(n * 0.8)),
   };
 }
 export const DIRS = ['n', 'e', 's', 'w'];
@@ -66,14 +67,18 @@ function press(room, block, done) {
   return done;
 }
 
-export const newGame = room => ({ room, block: room.start, done: 0, rolls: 0 });
+/** Start a room, bringing in the score so far. */
+export const newGame = (room, score = 0) => ({ room, block: room.start, done: 0, rolls: 0, score, cameWith: score });
 export const isWon = game => game.done === (1 << game.room.marks.length) - 1;
 
 /** Play one roll. Returns the new game, or null if the block can't go that way. */
 export function play(game, dir) {
   const block = roll(game.block, dir);
   if (!fits(game.room, block)) return null;
-  return { ...game, block, done: press(game.room, block, game.done), rolls: game.rolls + 1 };
+  const done = press(game.room, block, game.done);
+  // The score never drops below zero.
+  const score = Math.max(0, game.score - RULES.rollCost) + (done !== game.done ? RULES.spotPays : 0);
+  return { ...game, block, done, score, rolls: game.rolls + 1 };
 }
 
 /**
@@ -146,16 +151,5 @@ export function makeRoom(seed, n) {
   }
 }
 
-/**
- * Points for a finished room. Every room pays for its length; each roll you
- * save against twice the best adds more, and a run of perfect rooms adds a streak.
- */
-export function scoreRoom({ room, rolls }, { streak, hinted }) {
-  const perfect = rolls <= room.par && !hinted;
-  const saved = hinted ? 0 : Math.max(0, room.par * 2 - rolls);
-  const newStreak = perfect ? streak + 1 : 0;
-  return {
-    perfect, streak: newStreak,
-    points: (room.par + saved) * RULES.pointsPerRoll + newStreak * RULES.streakBonus,
-  };
-}
+/** The score to leave a cleared room with. However long it took, a room never costs you points. */
+export const scoreAfter = game => Math.max(game.score, game.cameWith);
